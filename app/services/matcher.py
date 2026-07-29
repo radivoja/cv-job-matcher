@@ -1,0 +1,25 @@
+# app/services/matcher.py
+from app.config import settings
+from app.llm.client import client
+from app.models.cv import CVProfile
+from app.models.job import JobPosting
+from app.models.match import MatchResult
+from app.prompts.matching import MATCHING_SYSTEM_PROMPT
+
+
+def match(cv: CVProfile, job: JobPosting) -> MatchResult:
+    """Score a CV against a job posting using the LLM as judge."""
+    user_content = (
+        f"CANDIDATE CV (JSON):\n{cv.model_dump_json(indent=2)}\n\n"
+        f"JOB POSTING (JSON):\n{job.model_dump_json(indent=2)}"
+    )
+
+    completion = client.chat.completions.parse(
+        model=settings.openai_model,
+        messages=[
+            {"role": "system", "content": MATCHING_SYSTEM_PROMPT},
+            {"role": "user", "content": user_content},
+        ],
+        response_format=MatchResult,
+    )
+    return completion.choices[0].message.parsed
