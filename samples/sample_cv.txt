@@ -1,0 +1,36 @@
+Emily Carter
+Senior AI / LLM Engineer
+London, United Kingdom | emily.carter@example.com
+
+PROFILE
+AI engineer with 6+ years building production Python services and LLM-powered
+applications. Focused on structured extraction, RAG systems, and FastAPI backends.
+
+WORK EXPERIENCE
+
+Senior AI Engineer — Globex AI, London
+March 2022 - Present
+- Designed LLM harnesses using OpenAI APIs and Pydantic structured outputs.
+- Built RAG pipelines over internal documents with pgvector and FastAPI.
+- Mentored two junior engineers and led prompt-evaluation efforts.
+Technologies: Python, FastAPI, OpenAI API, PostgreSQL, pgvector, Docker
+
+Backend Developer — Acme Corp, Manchester
+June 2019 - February 2022
+- Developed REST APIs serving 2M+ requests/day.
+- Migrated a monolith to containerised microservices.
+Technologies: Python, Flask, PostgreSQL, Redis, AWS
+
+EDUCATION
+MSc Computer Science — University of Manchester, 2018
+BSc Software Engineering — University of Leeds, 2016
+
+CERTIFICATIONS
+AWS Certified Solutions Architect - Associate (2021)
+
+SKILLS
+Python, FastAPI, Flask, OpenAI API, RAG, pgvector, PostgreSQL, Redis,
+Docker, AWS, Git
+
+LANGUAGES
+English (native), German (intermediate)

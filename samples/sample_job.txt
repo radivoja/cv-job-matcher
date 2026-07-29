@@ -1,0 +1,22 @@
+LLM Application Engineer
+Globex AI — London (Hybrid)
+
+About the role
+We are looking for a Senior LLM Application Engineer to design and ship
+LLM-powered features in production. You will build retrieval pipelines,
+structured-extraction services, and the APIs that expose them.
+
+Requirements
+- 5+ years of professional software engineering experience
+- Strong Python and FastAPI skills
+- Experience with LLM APIs (OpenAI or similar)
+- Familiarity with vector databases (pgvector, Pinecone, or similar)
+- Experience with LangChain
+- BSc in Computer Science or related field
+
+Responsibilities
+- Design and ship LLM-powered product features
+- Build and maintain RAG pipelines
+- Collaborate with product and data teams
+
+Languages: English
