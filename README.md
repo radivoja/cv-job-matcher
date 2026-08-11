@@ -41,7 +41,7 @@ cv-job-matcher/
 │   ├── prompts/       # extraction and matching prompts, kept out of the code
 │   ├── llm/           # shared OpenAI client
 │   ├── config.py      # settings loaded from .env
-│   └── main.py        # entry point
+│   └── main.py        # FastAPI application
 ├── samples/           # sample CV and job files for local testing
 ├── .env               # OPENAI_API_KEY (not committed)
 ├── .env.example       # placeholder to copy
@@ -65,11 +65,48 @@ copy .env.example .env          # then edit .env and set OPENAI_API_KEY
 
 ## Running
 
-Run from the project root:
+Start the API server from the project root:
 
 ```bash
-python -m app.main
+uvicorn app.main:app --reload
 ```
+
+The server runs at `http://127.0.0.1:8000`. Interactive API docs are available
+at `http://127.0.0.1:8000/docs`, where you can upload files and try the
+endpoint directly in the browser.
+
+## API
+
+### `POST /match`
+
+Match a CV against a job posting.
+
+- **Request:** multipart form with two files, `cv` and `job`
+  (each a PDF or `.txt`).
+- **Response:** a `MatchResult` JSON object.
+
+Example with curl:
+
+```bash
+curl -X POST http://127.0.0.1:8000/match \
+  -F "cv=@samples/sample_cv.txt" \
+  -F "job=@samples/sample_job.txt"
+```
+
+Example response:
+
+```json
+{
+  "match_percentage": 80,
+  "justification": "Strong overlap in Python, FastAPI and LLM tooling; lacks LangChain.",
+  "matched_skills": ["Python", "FastAPI", "OpenAI API"],
+  "missing_skills": ["LangChain"]
+}
+```
+
+### `GET /health`
+
+Liveness check. Returns `{"status": "ok"}`.
 
 ## Notes
 

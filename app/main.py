@@ -1,24 +1,33 @@
-# app/main.py  — TEMPORARY: full pipeline (ingest -> parse -> match)
-from app.reader.extractor import extract_text
+# app/main.py — FastAPI application
+from fastapi import FastAPI, UploadFile, File, HTTPException
+
+from app.reader.extractor import extract_text_from_upload
 from app.services.cv_parser import parse_cv
 from app.services.job_parser import parse_job
 from app.services.matcher import match
+from app.models.match import MatchResult
+
+app = FastAPI(title="CV–Job Matcher")
 
 
-def main():
-    cv_text = extract_text("samples/sample_cv.txt")
-    job_text = extract_text("samples/sample_job.txt")
-
-    print("Parsing CV...")
-    cv = parse_cv(cv_text)
-    print("Parsing job...")
-    job = parse_job(job_text)
-    print("Matching...\n")
-    result = match(cv, job)
-
-    print(result.model_dump_json(indent=2))
-    print(f"\n>>> MATCH: {result.match_percentage}%")
+@app.get("/health")
+def health():
+    """Simple liveness check."""
+    return {"status": "ok"}
 
 
-if __name__ == "__main__":
-    main()
+@app.post("/match", response_model=MatchResult)
+async def match_endpoint(
+    cv: UploadFile = File(...),
+    job: UploadFile = File(...),
+) -> MatchResult:
+    """Match a CV against a job posting. Both files may be PDF or .txt."""
+    try:
+        cv_text = extract_text_from_upload(cv.filename, await cv.read())
+        job_text = extract_text_from_upload(job.filename, await job.read())
+    except (UnsupportedFileType, ValueError) as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+    cv_profile = parse_cv(cv_text)
+    job_posting = parse_job(job_text)
+    return match(cv_profile, job_posting)

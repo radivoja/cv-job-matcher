@@ -1,10 +1,35 @@
 from pathlib import Path
 
 import pdfplumber
+import io
 
 PDF_FILE_EXTENSION = ".pdf"
 TEXT_FILE_EXTENSION = ".txt"
 UTF8_ENCODING = "utf-8"
+
+
+def extract_text_from_upload(filename: str, data: bytes) -> str:
+    """Extract text from uploaded file bytes, choosing by the filename's extension."""
+    suffix = Path(filename).suffix.lower()
+
+    if suffix == ".pdf":
+        pages: list[str] = []
+        with pdfplumber.open(io.BytesIO(data)) as pdf:
+            for page in pdf.pages:
+                pages.append(page.extract_text() or "")
+        text = "\n".join(pages)
+    elif suffix == ".txt":
+        text = data.decode("utf-8")
+    else:
+        raise Exception(
+            f"Unsupported file type '{suffix}'. Only .pdf and .txt are supported."
+        )
+
+    text = text.strip()
+    if not text:
+        raise ValueError(f"No text could be extracted from: {filename}")
+    return text
+
 
 def extract_text(file_path: str) -> str:
     path = Path(file_path)
