@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CV-Job Matcher</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+  :root {
+    --bg: #0c0b09; --surface: #16140f; --surface-raised: #1c1a14;
+    --border: #2a2620; --border-light: #35302a;
+    --text: #ede4d3; --text-muted: #8a7e6e; --text-soft: #bfb5a1;
+    --accent: #d4a537; --accent-light: #e8c864; --accent-dim: #a07e28;
+    --accent-glow: rgba(212, 165, 55, 0.12);
+    --green: #c8b04e; --red: #c45c4a;
+    --radius: 14px;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: var(--bg); color: var(--text);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    min-height: 100vh; position: relative; overflow-x: hidden;
+  }
+  body::before {
+    content: ''; position: fixed; top: -180px; left: 50%; transform: translateX(-50%);
+    width: 700px; height: 500px;
+    background: radial-gradient(ellipse, rgba(212, 165, 55, 0.08) 0%, rgba(212, 165, 55, 0.02) 40%, transparent 70%);
+    pointer-events: none; z-index: 0;
+  }
+
+  header {
+    position: relative; z-index: 1;
+    background: linear-gradient(180deg, rgba(28, 26, 20, 0.95) 0%, var(--surface) 100%);
+    border-bottom: 1px solid var(--border); padding: 32px 0 28px; text-align: center;
+  }
+  header::after {
+    content: ''; position: absolute; bottom: -1px; left: 50%; transform: translateX(-50%);
+    width: 120px; height: 2px;
+    background: linear-gradient(90deg, transparent, var(--accent), transparent);
+  }
+  header h1 { font-size: 26px; font-weight: 700; color: var(--accent); letter-spacing: 0.5px; }
+  header p { color: var(--text-muted); font-size: 14px; margin-top: 8px; font-weight: 400; }
+
+  .container { max-width: 680px; margin: 40px auto; padding: 0 20px; position: relative; z-index: 1; }
+
+  .card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 28px; margin-bottom: 24px;
+    box-shadow: 0 4px 24px rgba(0, 0, 0, 0.4), 0 0 1px rgba(212, 165, 55, 0.1);
+    position: relative;
+  }
+  .card::before {
+    content: ''; position: absolute; top: 0; left: 24px; right: 24px; height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(212, 165, 55, 0.2), transparent);
+  }
+  .card h2 { font-size: 13px; font-weight: 600; margin-bottom: 18px; color: var(--accent); text-transform: uppercase; letter-spacing: 1.2px; }
+
+  .tabs { display: flex; gap: 0; margin-bottom: 20px; border-bottom: 1px solid var(--border); }
+  .tab { padding: 10px 20px; font-size: 13px; font-weight: 500; color: var(--text-muted); cursor: pointer; border-bottom: 2px solid transparent; transition: all 0.25s; background: none; border-top: none; border-left: none; border-right: none; }
+  .tab:hover { color: var(--text-soft); }
+  .tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+  .upload-zone {
+    border: 1.5px dashed var(--border-light); border-radius: var(--radius); padding: 36px 24px;
+    text-align: center; cursor: pointer; transition: all 0.25s; position: relative;
+  }
+  .upload-zone::before {
+    content: ''; position: absolute; inset: 0; border-radius: var(--radius);
+    background: radial-gradient(ellipse at center, rgba(212, 165, 55, 0) 0%, transparent 70%);
+    transition: all 0.3s; pointer-events: none;
+  }
+  .upload-zone:hover::before, .upload-zone.dragover::before { background: radial-gradient(ellipse at center, rgba(212, 165, 55, 0.06) 0%, transparent 70%); }
+  .upload-zone:hover, .upload-zone.dragover { border-color: var(--accent-dim); }
+  .upload-zone.has-file { border-color: var(--accent); border-style: solid; background: rgba(212, 165, 55, 0.04); }
+  .upload-zone .icon { font-size: 28px; margin-bottom: 8px; opacity: 0.5; }
+  .upload-zone p { color: var(--text-muted); font-size: 13px; margin-top: 4px; }
+  .upload-zone .filename { color: var(--accent-light); font-weight: 600; font-size: 14px; }
+  .upload-zone input { display: none; }
+
+  label.field-label { display: block; font-size: 12px; font-weight: 500; color: var(--text-muted); margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.5px; }
+  input[type="text"] {
+    width: 100%; background: var(--bg); border: 1px solid var(--border); border-radius: 10px;
+    padding: 12px 14px; color: var(--text); font-size: 14px; font-family: inherit; outline: none;
+    transition: all 0.25s;
+  }
+  input[type="text"]:focus { border-color: var(--accent-dim); box-shadow: 0 0 0 3px rgba(212, 165, 55, 0.08), 0 0 20px rgba(212, 165, 55, 0.05); }
+  input[type="text"]::placeholder { color: var(--text-muted); }
+
+  .job-panel { display: none; }
+  .job-panel.active { display: block; }
+
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    width: 100%; padding: 14px 24px; font-size: 14px; font-weight: 700; font-family: inherit;
+    color: #0c0b09; background: linear-gradient(135deg, var(--accent) 0%, var(--accent-light) 100%);
+    border: none; border-radius: 10px; cursor: pointer; transition: all 0.3s;
+    margin-top: 24px; letter-spacing: 1px; text-transform: uppercase;
+    box-shadow: 0 2px 8px rgba(212, 165, 55, 0.15);
+  }
+  .btn:hover { box-shadow: 0 4px 28px rgba(212, 165, 55, 0.3), 0 0 60px rgba(212, 165, 55, 0.08); transform: translateY(-1px); }
+  .btn:active { transform: translateY(0); }
+  .btn:disabled { opacity: 0.25; cursor: not-allowed; transform: none; box-shadow: none; }
+  .btn .spinner { display: none; width: 16px; height: 16px; border: 2px solid rgba(0,0,0,0.15); border-top-color: #0c0b09; border-radius: 50%; animation: spin 0.6s linear infinite; }
+  .btn.loading .spinner { display: block; }
+  .btn.loading .btn-text { display: none; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Results */
+  .result { display: none; }
+  .result.visible { display: block; animation: fadeIn 0.5s ease; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+
+  .score-ring { width: 160px; height: 160px; margin: 8px auto 24px; position: relative; }
+  .score-ring svg { transform: rotate(-90deg); filter: drop-shadow(0 0 12px rgba(212, 165, 55, 0.2)); }
+  .score-ring .value { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 40px; font-weight: 700; }
+
+  .justification { color: var(--text-soft); font-size: 14px; line-height: 1.7; text-align: center; margin-bottom: 28px; max-width: 500px; margin-left: auto; margin-right: auto; }
+
+  .skills-row { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .skill-col h3 { font-size: 11px; font-weight: 600; margin-bottom: 10px; text-transform: uppercase; letter-spacing: 1px; }
+  .skill-col.matched h3 { color: var(--accent); }
+  .skill-col.missing h3 { color: var(--red); }
+  .skill-tag { display: inline-block; padding: 5px 12px; border-radius: 20px; font-size: 12px; font-weight: 500; margin: 3px 4px 3px 0; transition: all 0.2s; }
+  .skill-tag:hover { transform: translateY(-1px); }
+  .skill-col.matched .skill-tag { background: rgba(212, 165, 55, 0.1); color: var(--accent-light); border: 1px solid rgba(212, 165, 55, 0.2); }
+  .skill-col.missing .skill-tag { background: rgba(196, 92, 74, 0.1); color: var(--red); border: 1px solid rgba(196, 92, 74, 0.2); }
+
+  .error-box { display: none; background: rgba(196, 92, 74, 0.08); border: 1px solid rgba(196, 92, 74, 0.3); border-radius: var(--radius); padding: 14px 18px; color: var(--red); font-size: 13px; margin-top: 16px; }
+  .error-box.visible { display: block; }
+
+  footer { text-align: center; padding: 40px 20px; color: var(--text-muted); font-size: 12px; letter-spacing: 0.3px; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>CV-Job Matcher</h1>
+  <p>Upload a CV and a job posting to see how well they match</p>
+</header>
+
+<div class="container">
+  <!-- CV Upload -->
+  <div class="card">
+    <h2>1. Upload CV</h2>
+    <div class="upload-zone" id="cv-zone">
+      <div class="icon">
+        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+      </div>
+      <div class="filename" id="cv-name"></div>
+      <p id="cv-prompt">Drop a PDF or .txt file here, or click to browse</p>
+      <input type="file" id="cv-input" accept=".pdf,.txt">
+    </div>
+  </div>
+
+  <!-- Job Input -->
+  <div class="card">
+    <h2>2. Job Posting</h2>
+    <div class="tabs">
+      <button class="tab active" data-tab="file">Upload File</button>
+      <button class="tab" data-tab="url">Paste URL</button>
+    </div>
+    <div class="job-panel active" id="panel-file">
+      <div class="upload-zone" id="job-zone">
+        <div class="icon">
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
+        </div>
+        <div class="filename" id="job-name"></div>
+        <p id="job-prompt">Drop a PDF or .txt file here, or click to browse</p>
+        <input type="file" id="job-input" accept=".pdf,.txt">
+      </div>
+    </div>
+    <div class="job-panel" id="panel-url">
+      <label class="field-label" for="job-url">Job posting URL</label>
+      <input type="text" id="job-url" placeholder="https://example.com/jobs/software-engineer">
+    </div>
+  </div>
+
+  <!-- Submit -->
+  <button class="btn" id="submit-btn" disabled>
+    <span class="spinner"></span>
+    <span class="btn-text">Match</span>
+  </button>
+
+  <div class="error-box" id="error-box"></div>
+
+  <!-- Result -->
+  <div class="result card" id="result">
+    <div class="score-ring" id="score-ring">
+      <svg width="160" height="160" viewBox="0 0 160 160">
+        <circle cx="80" cy="80" r="66" fill="none" stroke="var(--border)" stroke-width="8"/>
+        <circle cx="80" cy="80" r="66" fill="none" stroke="var(--accent)" stroke-width="8"
+                stroke-dasharray="415" stroke-dashoffset="415" stroke-linecap="round" id="score-arc"/>
+      </svg>
+      <div class="value" id="score-value">0%</div>
+    </div>
+    <div class="justification" id="justification"></div>
+    <div class="skills-row">
+      <div class="skill-col matched">
+        <h3>Matched Skills</h3>
+        <div id="matched-skills"></div>
+      </div>
+      <div class="skill-col missing">
+        <h3>Missing Skills</h3>
+        <div id="missing-skills"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<footer>CV-Job Matcher &mdash; Powered by OpenAI</footer>
+
+<script>
+const cvZone = document.getElementById('cv-zone');
+const cvInput = document.getElementById('cv-input');
+const cvName = document.getElementById('cv-name');
+const cvPrompt = document.getElementById('cv-prompt');
+const jobZone = document.getElementById('job-zone');
+const jobInput = document.getElementById('job-input');
+const jobName = document.getElementById('job-name');
+const jobPrompt = document.getElementById('job-prompt');
+const jobUrl = document.getElementById('job-url');
+const submitBtn = document.getElementById('submit-btn');
+const errorBox = document.getElementById('error-box');
+const result = document.getElementById('result');
+
+let cvFile = null;
+let jobFile = null;
+let mode = 'file';
+
+// Tabs
+document.querySelectorAll('.tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    tab.classList.add('active');
+    mode = tab.dataset.tab;
+    document.querySelectorAll('.job-panel').forEach(p => p.classList.remove('active'));
+    document.getElementById('panel-' + mode).classList.add('active');
+    updateBtn();
+  });
+});
+
+// Upload zones
+function setupZone(zone, input, nameEl, promptEl, onFile) {
+  zone.addEventListener('click', () => input.click());
+  zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('dragover'); });
+  zone.addEventListener('dragleave', () => zone.classList.remove('dragover'));
+  zone.addEventListener('drop', e => {
+    e.preventDefault();
+    zone.classList.remove('dragover');
+    if (e.dataTransfer.files.length) handleFile(e.dataTransfer.files[0]);
+  });
+  input.addEventListener('change', () => { if (input.files.length) handleFile(input.files[0]); });
+
+  function handleFile(f) {
+    onFile(f);
+    nameEl.textContent = f.name;
+    promptEl.textContent = 'Click to change file';
+    zone.classList.add('has-file');
+    updateBtn();
+  }
+}
+
+setupZone(cvZone, cvInput, cvName, cvPrompt, f => { cvFile = f; });
+setupZone(jobZone, jobInput, jobName, jobPrompt, f => { jobFile = f; });
+jobUrl.addEventListener('input', updateBtn);
+
+function updateBtn() {
+  const hasJob = mode === 'file' ? !!jobFile : jobUrl.value.trim().length > 0;
+  submitBtn.disabled = !cvFile || !hasJob;
+}
+
+// Submit
+submitBtn.addEventListener('click', async () => {
+  if (submitBtn.disabled) return;
+
+  submitBtn.classList.add('loading');
+  submitBtn.disabled = true;
+  errorBox.classList.remove('visible');
+  result.classList.remove('visible');
+
+  try {
+    const form = new FormData();
+    form.append('cv', cvFile);
+
+    let url, response;
+    if (mode === 'file') {
+      form.append('job', jobFile);
+      url = '/match';
+    } else {
+      form.append('job_url', jobUrl.value.trim());
+      url = '/match-url';
+    }
+
+    response = await fetch(url, { method: 'POST', body: form });
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.detail || data.error || 'Request failed');
+    }
+
+    showResult(data);
+  } catch (err) {
+    errorBox.textContent = err.message;
+    errorBox.classList.add('visible');
+  } finally {
+    submitBtn.classList.remove('loading');
+    updateBtn();
+  }
+});
+
+function showResult(data) {
+  const pct = data.match_percentage;
+  const arc = document.getElementById('score-arc');
+  const circumference = 2 * Math.PI * 66;
+  const offset = circumference - (pct / 100) * circumference;
+
+  let color = 'var(--red)';
+  if (pct >= 70) color = 'var(--green)';
+  else if (pct >= 40) color = 'var(--yellow)';
+
+  arc.style.stroke = color;
+  arc.style.transition = 'stroke-dashoffset 1s ease';
+  arc.style.strokeDashoffset = offset;
+
+  document.getElementById('score-value').textContent = pct + '%';
+  document.getElementById('score-value').style.color = color;
+  document.getElementById('justification').textContent = data.justification || '';
+
+  const matched = document.getElementById('matched-skills');
+  const missing = document.getElementById('missing-skills');
+  matched.innerHTML = (data.matched_skills || []).map(s => '<span class="skill-tag">' + esc(s) + '</span>').join('');
+  missing.innerHTML = (data.missing_skills || []).map(s => '<span class="skill-tag">' + esc(s) + '</span>').join('');
+
+  if (!matched.innerHTML) matched.innerHTML = '<span style="color:var(--text-muted);font-size:12px">None</span>';
+  if (!missing.innerHTML) missing.innerHTML = '<span style="color:var(--text-muted);font-size:12px">None</span>';
+
+  result.classList.add('visible');
+}
+
+function esc(s) { const d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
+</script>
+</body>
+</html>
