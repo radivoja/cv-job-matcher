@@ -4,8 +4,8 @@ from app.models.cv import CVProfile
 from app.prompts.cv_extraction import CV_EXTRACTION_SYSTEM_PROMPT
 
 #Send raw CV text to OpenAI and return a validated CVProfile
-def parse_cv(cv_text: str) -> CVProfile:
-    completion = client.chat.completions.parse(
+async def parse_cv(cv_text: str) -> CVProfile:
+    completion = await client.chat.completions.parse(
         model=settings.openai_model,
         messages=[
             {"role": "system", "content": CV_EXTRACTION_SYSTEM_PROMPT},

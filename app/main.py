@@ -1,4 +1,6 @@
 # app/main.py — FastAPI application
+import asyncio
+
 import httpx
 from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import JSONResponse
@@ -41,9 +43,10 @@ async def match_endpoint(
     except (Exception, ValueError) as e:
         raise HTTPException(status_code=400, detail=str(e))
 
-    cv_profile = parse_cv(cv_text)
-    job_posting = parse_job(job_text)
-    return match(cv_profile, job_posting)
+    cv_profile, job_posting = await asyncio.gather(
+        parse_cv(cv_text), parse_job(job_text),
+    )
+    return await match(cv_profile, job_posting)
 
 
 @app.post("/match-url", response_model=MatchResult)
@@ -64,6 +67,7 @@ async def match_url_endpoint(
     except ValueError as e:
         raise HTTPException(status_code=422, detail=str(e))
 
-    cv_profile = parse_cv(cv_text)
-    job_posting = parse_job(job_text)
-    return match(cv_profile, job_posting)
+    cv_profile, job_posting = await asyncio.gather(
+        parse_cv(cv_text), parse_job(job_text),
+    )
+    return await match(cv_profile, job_posting)

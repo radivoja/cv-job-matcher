@@ -1,5 +1,5 @@
-from openai import OpenAI
+from openai import AsyncOpenAI
 
 from app.config import settings
 
-client = OpenAI(api_key=settings.openai_api_key)
+client = AsyncOpenAI(api_key=settings.openai_api_key)

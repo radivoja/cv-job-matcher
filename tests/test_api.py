@@ -21,9 +21,18 @@ JOB_FILE = {"job": ("job.txt", b"Python and LangChain role", "text/plain")}
 
 @pytest.fixture
 def client(monkeypatch):
-    monkeypatch.setattr(main, "parse_cv", lambda text: CVProfile(skills=["Python"]))
-    monkeypatch.setattr(main, "parse_job", lambda text: JobPosting(skills=["Python", "LangChain"]))
-    monkeypatch.setattr(main, "match", lambda cv, job: RESULT)
+    async def fake_parse_cv(text):
+        return CVProfile(skills=["Python"])
+
+    async def fake_parse_job(text):
+        return JobPosting(skills=["Python", "LangChain"])
+
+    async def fake_match(cv, job):
+        return RESULT
+
+    monkeypatch.setattr(main, "parse_cv", fake_parse_cv)
+    monkeypatch.setattr(main, "parse_job", fake_parse_job)
+    monkeypatch.setattr(main, "match", fake_match)
     return TestClient(main.app)
 
 
