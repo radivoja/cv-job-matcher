@@ -13,6 +13,8 @@ USER_AGENT = "CVJobMatcher/1.0 (personal project)"
 _NOISE_TAGS = ["script", "style", "nav", "header", "footer", "aside", "form", "noscript"]
 
 MAX_REDIRECTS = 5
+MAX_RESPONSE_BYTES = 5 * 1024 * 1024  # 5 MB
+MAX_TEXT_CHARS = 50_000
 
 
 def _validate_public_url(url: str) -> None:
@@ -45,6 +47,8 @@ def _fetch_html(url: str) -> str:
             url = urljoin(url, response.headers["location"])
             continue
         response.raise_for_status()
+        if len(response.content) > MAX_RESPONSE_BYTES:
+            raise ValueError("Job page too large (over 5 MB).")
         return response.text
 
     raise ValueError(f"Too many redirects fetching: {url}")
@@ -66,4 +70,6 @@ def fetch_job_text(url: str) -> str:
 
     if not cleaned:
         raise ValueError(f"No text extracted from: {url}")
+    if len(cleaned) > MAX_TEXT_CHARS:
+        cleaned = cleaned[:MAX_TEXT_CHARS]
     return cleaned

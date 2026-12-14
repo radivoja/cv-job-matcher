@@ -7,9 +7,18 @@ PDF_FILE_EXTENSION = ".pdf"
 TEXT_FILE_EXTENSION = ".txt"
 UTF8_ENCODING = "utf-8"
 
+MAX_UPLOAD_BYTES = 5 * 1024 * 1024  # 5 MB
+MAX_TEXT_CHARS = 50_000
+
 
 def extract_text_from_upload(filename: str, data: bytes) -> str:
     """Extract text from uploaded file bytes, choosing by the filename's extension."""
+    if len(data) > MAX_UPLOAD_BYTES:
+        raise ValueError(
+            f"File too large ({len(data) / 1024 / 1024:.1f} MB). "
+            f"Maximum is {MAX_UPLOAD_BYTES // 1024 // 1024} MB."
+        )
+
     suffix = Path(filename).suffix.lower()
 
     if suffix == ".pdf":
@@ -28,6 +37,8 @@ def extract_text_from_upload(filename: str, data: bytes) -> str:
     text = text.strip()
     if not text:
         raise ValueError(f"No text could be extracted from: {filename}")
+    if len(text) > MAX_TEXT_CHARS:
+        text = text[:MAX_TEXT_CHARS]
     return text
 
 
@@ -49,7 +60,8 @@ def extract_text(file_path: str) -> str:
     text = text.strip()
     if not text:
         raise ValueError(f"No text could be extracted from: {file_path}")
-
+    if len(text) > MAX_TEXT_CHARS:
+        text = text[:MAX_TEXT_CHARS]
     return text
 
 
