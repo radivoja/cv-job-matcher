@@ -1,17 +1,26 @@
 # app/main.py — FastAPI application
-from fastapi import FastAPI, UploadFile, File, HTTPException
+import httpx
+from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
+from fastapi.responses import JSONResponse
+from openai import OpenAIError
 
 from app.reader.extractor import extract_text_from_upload
+from app.reader.web_reader import fetch_job_text
 from app.services.cv_parser import parse_cv
 from app.services.job_parser import parse_job
 from app.services.matcher import match
 from app.models.match import MatchResult
 
-import httpx
-from fastapi import Form
-from app.reader.web_reader import fetch_job_text
-
 app = FastAPI(title="CV–Job Matcher")
+
+
+@app.exception_handler(OpenAIError)
+async def openai_error_handler(request: Request, exc: OpenAIError) -> JSONResponse:
+    # The exception text can echo part of the API key, so only its type is exposed.
+    return JSONResponse(
+        status_code=502,
+        content={"detail": f"LLM request failed ({type(exc).__name__})."},
+    )
 
 
 @app.get("/health")
@@ -37,13 +46,12 @@ async def match_endpoint(
     return match(cv_profile, job_posting)
 
 
-# add alongside your other routes in app/main.py
 @app.post("/match-url", response_model=MatchResult)
 async def match_url_endpoint(
     cv: UploadFile = File(...),
     job_url: str = Form(...),
 ) -> MatchResult:
-    #Match a CV file against a job posting fetched from a URL."""
+    #Match a CV file against a job posting fetched from a URL
     try:
         cv_text = extract_text_from_upload(cv.filename, await cv.read())
     except (Exception, ValueError) as e:

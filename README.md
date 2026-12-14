@@ -3,9 +3,9 @@
 An AI harness that reads a CV and a job posting, extracts structured data from
 each, and scores how well the candidate matches the role.
 
-The input documents can be PDF or plain text (English). The output is a match
-percentage with a short justification and a breakdown of matched and missing
-skills.
+The input documents can be PDF or plain text (English), and the job posting can
+also be given as a URL. The output is a match percentage with a short
+justification and a breakdown of matched and missing skills.
 
 ## How it works
 
@@ -29,6 +29,7 @@ rather than messy document text.
 - **Pydantic** — data models and validation
 - **OpenAI API** — extraction and matching (structured outputs)
 - **pdfplumber** — PDF text extraction
+- **httpx** + **BeautifulSoup** — fetching a job page and extracting its text
 
 ## Project structure
 
@@ -36,16 +37,18 @@ rather than messy document text.
 cv-job-matcher/
 ├── app/
 │   ├── models/        # Pydantic schemas: CVProfile, JobPosting, MatchResult
-│   ├── reader/        # file (PDF / .txt) -> raw text
+│   ├── reader/        # file (PDF / .txt) or job URL -> raw text
 │   ├── services/      # cv_parser, job_parser, matcher (the OpenAI calls)
 │   ├── prompts/       # extraction and matching prompts, kept out of the code
 │   ├── llm/           # shared OpenAI client
 │   ├── config.py      # settings loaded from .env
 │   └── main.py        # FastAPI application
 ├── samples/           # sample CV and job files for local testing
+├── tests/             # pytest suite (no OpenAI calls, no network)
 ├── .env               # OPENAI_API_KEY (not committed)
 ├── .env.example       # placeholder to copy
-└── requirements.txt
+├── requirements.txt
+└── requirements-dev.txt   # requirements.txt + pytest
 ```
 
 ## Setup
@@ -104,12 +107,51 @@ Example response:
 }
 ```
 
+### `POST /match-url`
+
+Match a CV against a job posting fetched from a web page.
+
+- **Request:** multipart form with a `cv` file (PDF or `.txt`) and a `job_url`
+  text field.
+- **Response:** a `MatchResult` JSON object, same shape as `/match`.
+- **Errors:** `502` if the page cannot be fetched, `422` if the URL is not a
+  public http(s) address or no text could be extracted from the page.
+
+Only public pages are fetched: URLs that resolve to localhost or a private
+network address are rejected, including when reached through a redirect.
+
+```bash
+curl -X POST http://127.0.0.1:8000/match-url \
+  -F "cv=@samples/sample_cv.txt" \
+  -F "job_url=https://example.com/jobs/llm-engineer"
+```
+
 ### `GET /health`
 
 Liveness check. Returns `{"status": "ok"}`.
 
+### Errors
+
+Both match endpoints return `400` for an unsupported or empty file and `502`
+if a call to the OpenAI API fails.
+
+## Testing
+
+```bash
+pip install -r requirements-dev.txt
+```
+
+```bash
+pytest
+```
+
+The tests replace the OpenAI client and HTTP requests with fakes, so they need
+no API key and no network access.
+
 ## Notes
 
 - Scope is English, text-based documents (no OCR for scanned PDFs).
-- Matching uses an LLM as judge, so scores can vary slightly between runs.
-  Prompt tuning and score stability are planned refinements.
+- `/match-url` reads the page's static HTML only, so job boards that render
+  their content with JavaScript may return little or no text.
+- Matching uses an LLM as judge. All three model calls run at temperature 0
+  to keep results stable, but scores can still vary slightly between runs.

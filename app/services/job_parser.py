@@ -12,5 +12,6 @@ def parse_job(job_text: str) -> JobPosting:
             {"role": "user", "content": job_text},
         ],
         response_format=JobPosting,
+        temperature=0,
     )
     return completion.choices[0].message.parsed

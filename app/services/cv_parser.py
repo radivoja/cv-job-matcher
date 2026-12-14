@@ -12,5 +12,6 @@ def parse_cv(cv_text: str) -> CVProfile:
             {"role": "user", "content": cv_text},
         ],
         response_format=CVProfile,
+        temperature=0,
     )
     return completion.choices[0].message.parsed
