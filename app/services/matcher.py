@@ -5,14 +5,20 @@ from app.models.cv import CVProfile
 from app.models.job import JobPosting
 from app.models.match import MatchResult
 from app.prompts.matching import MATCHING_SYSTEM_PROMPT
+from app.services.cache import LRUCache
+
+_cache = LRUCache()
 
 
 async def match(cv: CVProfile, job: JobPosting) -> MatchResult:
-    #Score a CV against a job posting using the LLM as judge
     user_content = (
         f"CANDIDATE CV (JSON):\n{cv.model_dump_json(indent=2)}\n\n"
         f"JOB POSTING (JSON):\n{job.model_dump_json(indent=2)}"
     )
+
+    cached = _cache.get(user_content)
+    if cached is not None:
+        return cached
 
     completion = await client.chat.completions.parse(
         model=settings.openai_model,
@@ -23,4 +29,6 @@ async def match(cv: CVProfile, job: JobPosting) -> MatchResult:
         response_format=MatchResult,
         temperature=0,
     )
-    return completion.choices[0].message.parsed
+    result = completion.choices[0].message.parsed
+    _cache.put(user_content, result)
+    return result

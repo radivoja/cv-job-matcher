@@ -2,9 +2,16 @@ from app.config import settings
 from app.llm.client import client
 from app.models.cv import CVProfile
 from app.prompts.cv_extraction import CV_EXTRACTION_SYSTEM_PROMPT
+from app.services.cache import LRUCache
 
-#Send raw CV text to OpenAI and return a validated CVProfile
+_cache = LRUCache()
+
+
 async def parse_cv(cv_text: str) -> CVProfile:
+    cached = _cache.get(cv_text)
+    if cached is not None:
+        return cached
+
     completion = await client.chat.completions.parse(
         model=settings.openai_model,
         messages=[
@@ -14,4 +21,6 @@ async def parse_cv(cv_text: str) -> CVProfile:
         response_format=CVProfile,
         temperature=0,
     )
-    return completion.choices[0].message.parsed
+    result = completion.choices[0].message.parsed
+    _cache.put(cv_text, result)
+    return result
