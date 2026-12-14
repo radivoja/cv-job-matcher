@@ -6,6 +6,9 @@ from fastapi import FastAPI, File, Form, Request, UploadFile
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from openai import OpenAIError
+from slowapi import Limiter
+from slowapi.errors import RateLimitExceeded
+from slowapi.util import get_remote_address
 
 from app.models.common import ErrorResponse
 from app.reader.extractor import extract_text_from_upload
@@ -15,11 +18,18 @@ from app.services.job_parser import parse_job
 from app.services.matcher import match
 from app.models.match import MatchResult
 
+limiter = Limiter(key_func=get_remote_address)
 app = FastAPI(title="CV–Job Matcher")
+app.state.limiter = limiter
 
 
 def _error(status: int, error: str, detail: str) -> JSONResponse:
     return JSONResponse(status_code=status, content=ErrorResponse(error=error, detail=detail).model_dump())
+
+
+@app.exception_handler(RateLimitExceeded)
+async def rate_limit_handler(request: Request, exc: RateLimitExceeded) -> JSONResponse:
+    return _error(429, "rate_limited", "Too many requests. Try again later.")
 
 
 @app.exception_handler(RequestValidationError)
@@ -40,7 +50,9 @@ def health():
 
 
 @app.post("/match", response_model=MatchResult)
+@limiter.limit("10/minute")
 async def match_endpoint(
+    request: Request,
     cv: UploadFile = File(...),
     job: UploadFile = File(...),
 ) -> MatchResult:
@@ -58,7 +70,9 @@ async def match_endpoint(
 
 
 @app.post("/match-url", response_model=MatchResult)
+@limiter.limit("10/minute")
 async def match_url_endpoint(
+    request: Request,
     cv: UploadFile = File(...),
     job_url: str = Form(...),
 ) -> MatchResult:
