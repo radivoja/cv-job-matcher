@@ -139,6 +139,25 @@
   .error-box { display: none; background: rgba(196, 92, 74, 0.08); border: 1px solid rgba(196, 92, 74, 0.3); border-radius: var(--radius); padding: 14px 18px; color: var(--red); font-size: 13px; margin-top: 16px; }
   .error-box.visible { display: block; }
 
+  /* History */
+  .history { display: none; }
+  .history.visible { display: block; }
+  .history h2 { display: flex; align-items: center; justify-content: space-between; }
+  .history-clear { font-size: 11px; font-weight: 500; color: var(--text-muted); background: none; border: none; cursor: pointer; text-transform: uppercase; letter-spacing: 0.5px; padding: 4px 8px; border-radius: 6px; transition: all 0.2s; }
+  .history-clear:hover { color: var(--red); background: rgba(196, 92, 74, 0.1); }
+  .history-list { display: flex; flex-direction: column; gap: 8px; }
+  .history-item {
+    display: flex; align-items: center; gap: 14px; padding: 12px 14px;
+    background: var(--bg); border: 1px solid var(--border); border-radius: 10px;
+    cursor: pointer; transition: all 0.2s;
+  }
+  .history-item:hover { border-color: var(--border-light); background: var(--surface-raised); }
+  .history-item.active { border-color: var(--accent-dim); background: var(--accent-glow); }
+  .history-score { font-size: 20px; font-weight: 700; min-width: 52px; text-align: center; }
+  .history-info { flex: 1; min-width: 0; }
+  .history-info .label { font-size: 13px; font-weight: 500; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .history-info .time { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+
   footer { text-align: center; padding: 40px 20px; color: var(--text-muted); font-size: 12px; letter-spacing: 0.3px; }
 </style>
 </head>
@@ -225,6 +244,15 @@
         Report
       </button>
     </div>
+  </div>
+
+  <!-- History -->
+  <div class="history card" id="history">
+    <h2>
+      <span>Match History</span>
+      <button class="history-clear" id="clear-history">Clear</button>
+    </h2>
+    <div class="history-list" id="history-list"></div>
   </div>
 </div>
 
@@ -320,6 +348,7 @@ submitBtn.addEventListener('click', async () => {
     }
 
     showResult(data);
+    addToHistory(data);
   } catch (err) {
     errorBox.textContent = err.message;
     errorBox.classList.add('visible');
@@ -362,6 +391,45 @@ function showResult(data) {
 function esc(s) { const d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
 
 let lastResult = null;
+const history = [];
+const historyEl = document.getElementById('history');
+const historyList = document.getElementById('history-list');
+
+function scoreColor(pct) {
+  if (pct >= 70) return 'var(--green)';
+  if (pct >= 40) return 'var(--accent)';
+  return 'var(--red)';
+}
+
+function addToHistory(data) {
+  const entry = { data, time: new Date(), id: history.length };
+  history.unshift(entry);
+  renderHistory();
+}
+
+function renderHistory() {
+  if (!history.length) { historyEl.classList.remove('visible'); return; }
+  historyEl.classList.add('visible');
+  historyList.innerHTML = '';
+  history.forEach((entry, i) => {
+    const item = document.createElement('div');
+    item.className = 'history-item';
+    if (lastResult === entry.data) item.classList.add('active');
+    const pct = entry.data.match_percentage;
+    const timeStr = entry.time.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    const skills = (entry.data.matched_skills || []).length + ' matched, ' + (entry.data.missing_skills || []).length + ' missing';
+    item.innerHTML =
+      '<div class="history-score" style="color:' + scoreColor(pct) + '">' + pct + '%</div>' +
+      '<div class="history-info"><div class="label">' + esc(skills) + '</div><div class="time">' + timeStr + '</div></div>';
+    item.addEventListener('click', () => { showResult(entry.data); renderHistory(); });
+    historyList.appendChild(item);
+  });
+}
+
+document.getElementById('clear-history').addEventListener('click', () => {
+  history.length = 0;
+  renderHistory();
+});
 
 function download(filename, content, type) {
   const blob = new Blob([content], { type });
