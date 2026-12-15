@@ -82,8 +82,12 @@ async def openai_error_handler(request: Request, exc: OpenAIError) -> JSONRespon
 
 @app.get("/health")
 def health():
-    #Simple liveness check
-    return {"status": "ok"}
+    from app.config import settings
+    return {
+        "status": "ok",
+        "llm_configured": bool(settings.openai_api_key),
+        "model": settings.openai_model,
+    }
 
 
 @app.post("/match", response_model=MatchResult)
