@@ -14,6 +14,7 @@ class Settings(BaseSettings):
     openai_api_key: str
     openai_model: str = "gpt-4o-mini"
     llm_timeout: int = 60
+    llm_max_retries: int = 3
     log_level: str = "INFO"
 
     model_config = SettingsConfigDict(env_file=ENV_PATH, env_file_encoding="utf-8")
