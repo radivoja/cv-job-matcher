@@ -10,7 +10,7 @@ from fastapi import FastAPI, File, Form, Request, UploadFile
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
-from openai import OpenAIError
+from openai import APITimeoutError, OpenAIError
 from slowapi import Limiter
 from slowapi.errors import RateLimitExceeded
 from slowapi.util import get_remote_address
@@ -73,6 +73,11 @@ async def rate_limit_handler(request: Request, exc: RateLimitExceeded) -> JSONRe
 async def validation_error_handler(request: Request, exc: RequestValidationError) -> JSONResponse:
     messages = "; ".join(f"{'.'.join(str(l) for l in e['loc'])}: {e['msg']}" for e in exc.errors())
     return _error(422, "validation_error", messages)
+
+
+@app.exception_handler(APITimeoutError)
+async def timeout_error_handler(request: Request, exc: APITimeoutError) -> JSONResponse:
+    return _error(504, "timeout", "LLM request timed out. Try again.")
 
 
 @app.exception_handler(OpenAIError)

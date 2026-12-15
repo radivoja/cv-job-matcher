@@ -13,6 +13,7 @@ class Settings(BaseSettings):
     """App configuration, loaded from environment variables / the .env file."""
     openai_api_key: str
     openai_model: str = "gpt-4o-mini"
+    llm_timeout: int = 60
     log_level: str = "INFO"
 
     model_config = SettingsConfigDict(env_file=ENV_PATH, env_file_encoding="utf-8")
