@@ -126,6 +126,16 @@
   .skill-col.matched .skill-tag { background: rgba(212, 165, 55, 0.1); color: var(--accent-light); border: 1px solid rgba(212, 165, 55, 0.2); }
   .skill-col.missing .skill-tag { background: rgba(196, 92, 74, 0.1); color: var(--red); border: 1px solid rgba(196, 92, 74, 0.2); }
 
+  .export-row { display: flex; justify-content: center; gap: 10px; margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--border); }
+  .btn-export {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 8px 18px; font-size: 12px; font-weight: 600; font-family: inherit;
+    color: var(--accent); background: transparent; border: 1px solid var(--border-light);
+    border-radius: 8px; cursor: pointer; transition: all 0.25s; text-transform: uppercase; letter-spacing: 0.5px;
+  }
+  .btn-export:hover { border-color: var(--accent-dim); background: var(--accent-glow); }
+  .btn-export svg { width: 14px; height: 14px; }
+
   .error-box { display: none; background: rgba(196, 92, 74, 0.08); border: 1px solid rgba(196, 92, 74, 0.3); border-radius: var(--radius); padding: 14px 18px; color: var(--red); font-size: 13px; margin-top: 16px; }
   .error-box.visible { display: block; }
 
@@ -204,6 +214,16 @@
         <h3>Missing Skills</h3>
         <div id="missing-skills"></div>
       </div>
+    </div>
+    <div class="export-row">
+      <button class="btn-export" id="export-json" title="Download as JSON">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        JSON
+      </button>
+      <button class="btn-export" id="export-txt" title="Download as text report">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+        Report
+      </button>
     </div>
   </div>
 </div>
@@ -310,6 +330,7 @@ submitBtn.addEventListener('click', async () => {
 });
 
 function showResult(data) {
+  lastResult = data;
   const pct = data.match_percentage;
   const arc = document.getElementById('score-arc');
   const circumference = 2 * Math.PI * 66;
@@ -339,6 +360,45 @@ function showResult(data) {
 }
 
 function esc(s) { const d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
+
+let lastResult = null;
+
+function download(filename, content, type) {
+  const blob = new Blob([content], { type });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+document.getElementById('export-json').addEventListener('click', () => {
+  if (!lastResult) return;
+  download('match-result.json', JSON.stringify(lastResult, null, 2), 'application/json');
+});
+
+document.getElementById('export-txt').addEventListener('click', () => {
+  if (!lastResult) return;
+  const d = lastResult;
+  const lines = [
+    'CV-Job Matcher Report',
+    '=====================',
+    '',
+    'Match Score: ' + d.match_percentage + '%',
+    '',
+    'Justification:',
+    d.justification || 'N/A',
+    '',
+    'Matched Skills:',
+    (d.matched_skills || []).map(s => '  + ' + s).join('\n') || '  None',
+    '',
+    'Missing Skills:',
+    (d.missing_skills || []).map(s => '  - ' + s).join('\n') || '  None',
+    '',
+    'Generated: ' + new Date().toISOString(),
+  ];
+  download('match-report.txt', lines.join('\n'), 'text/plain');
+});
 </script>
 </body>
 </html>
