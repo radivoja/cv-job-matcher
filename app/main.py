@@ -3,6 +3,7 @@ import asyncio
 import json
 import logging
 import time
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 import httpx
@@ -31,7 +32,28 @@ logger = logging.getLogger("app.request")
 STATIC_DIR = Path(__file__).parent / "static"
 
 limiter = Limiter(key_func=get_remote_address)
-app = FastAPI(title="CV–Job Matcher")
+
+
+@asynccontextmanager
+async def lifespan(app):
+    from app.config import settings
+    from app.llm.client import client
+
+    key = settings.openai_api_key
+    if not key or key.isspace():
+        logger.error("OPENAI_API_KEY is not set — LLM calls will fail")
+    elif not key.startswith("sk-"):
+        logger.warning("OPENAI_API_KEY does not start with 'sk-' — may be invalid")
+    else:
+        try:
+            await client.models.list()
+            logger.info("OpenAI API key validated")
+        except Exception as e:
+            logger.warning("OpenAI API key check failed: %s", e)
+    yield
+
+
+app = FastAPI(title="CV–Job Matcher", lifespan=lifespan)
 app.state.limiter = limiter
 
 setup_logging()
