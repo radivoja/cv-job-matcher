@@ -53,7 +53,15 @@ async def lifespan(app):
     yield
 
 
-app = FastAPI(title="CV–Job Matcher", lifespan=lifespan)
+app = FastAPI(
+    title="CV-Job Matcher",
+    description="Upload a CV and a job posting to see how well they match. "
+                "Uses OpenAI to extract skills and compute a match score.",
+    version="1.0.0",
+    lifespan=lifespan,
+    docs_url="/docs",
+    redoc_url="/redoc",
+)
 app.state.limiter = limiter
 
 setup_logging()
@@ -118,8 +126,9 @@ async def openai_error_handler(request: Request, exc: OpenAIError) -> JSONRespon
     return _error(502, "llm_error", f"LLM request failed ({type(exc).__name__}).")
 
 
-@app.get("/health")
+@app.get("/health", tags=["System"], summary="Health check")
 def health():
+    """Returns service status, LLM configuration, and model in use."""
     from app.config import settings
     return {
         "status": "ok",
@@ -128,14 +137,14 @@ def health():
     }
 
 
-@app.post("/match", response_model=MatchResult)
+@app.post("/match", response_model=MatchResult, tags=["Matching"], summary="Match CV against job file")
 @limiter.limit("10/minute")
 async def match_endpoint(
     request: Request,
-    cv: UploadFile = File(...),
-    job: UploadFile = File(...),
+    cv: UploadFile = File(..., description="CV file (PDF or .txt)"),
+    job: UploadFile = File(..., description="Job posting file (PDF or .txt)"),
 ) -> MatchResult:
-    #Match a CV against a job posting. Both files may be PDF or .txt
+    """Upload a CV and a job posting file to get a match score, justification, and skill breakdown."""
     try:
         cv_text = extract_text_from_upload(cv.filename, await cv.read())
         job_text = extract_text_from_upload(job.filename, await job.read())
@@ -148,14 +157,14 @@ async def match_endpoint(
     return await match(cv_profile, job_posting)
 
 
-@app.post("/match-url", response_model=MatchResult)
+@app.post("/match-url", response_model=MatchResult, tags=["Matching"], summary="Match CV against job URL")
 @limiter.limit("10/minute")
 async def match_url_endpoint(
     request: Request,
-    cv: UploadFile = File(...),
-    job_url: str = Form(...),
+    cv: UploadFile = File(..., description="CV file (PDF or .txt)"),
+    job_url: str = Form(..., description="URL of the job posting page"),
 ) -> MatchResult:
-    #Match a CV file against a job posting fetched from a URL
+    """Upload a CV and provide a job posting URL to get a match score, justification, and skill breakdown."""
     try:
         cv_text = extract_text_from_upload(cv.filename, await cv.read())
     except (Exception, ValueError) as e:
